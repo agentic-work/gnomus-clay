@@ -1,0 +1,10 @@
+FONTLOG for Gnomus Clay
+
+Gnomus Clay is an original display font. Every glyph is drawn by build.py in this repository.
+Copyright 2026 The Gnomus Clay Project Authors. SIL Open Font License 1.1.
+
+Version 2.000, December 2026
+- Redrawn from nothing. Each glyph is a skeleton of centre lines with a round rope rolled along it.
+  No other font is used as a source. Version 1.000 was derived from another font and is withdrawn.
+- Gnomus Clay: 159 characters, one weight.
+- Gnomus Clay Relief: the same outlines as a COLR/CPAL colour font with three layers (shadow, lit edge, face).
