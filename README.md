@@ -29,8 +29,8 @@ h1    { font-family: 'Gnomus Clay', sans-serif; color: #97cfc4; }
 .logo { font-family: 'Gnomus Clay Relief', 'Gnomus Clay', sans-serif; }
 ```
 
-The relief face ignores `color`: its three colours are in the font. Where a browser has no colour font support it
-falls back to the plain face, so list both as above.
+The relief face ignores `color`: its three colours are in the font. A browser with no colour font support draws
+the same letters flat, in the text colour.
 
 ## Animate it
 
@@ -67,6 +67,9 @@ Everything on the demo page is live text. The last box is editable: click a line
 pip install fonttools brotli skia-pathops
 python build.py
 ```
+
+The committed files were built with Python 3.13, fonttools 4.68.0, skia-pathops 0.9.2 and brotli 1.2.1; with those
+versions a rebuild gives the same bytes.
 
 Each glyph in `build.py` is a skeleton: a few centre lines (straight lines, arcs, curves) written out in font
 units. The build rolls a 150 unit round rope along every centre line and merges the ropes into one outline, the way

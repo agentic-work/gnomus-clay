@@ -15,6 +15,7 @@ to draw words stroke by stroke on a web page.
 
 Needs: fonttools, brotli, skia-pathops.
 """
+import json
 import math
 from pathlib import Path
 from fontTools.fontBuilder import FontBuilder
@@ -22,7 +23,6 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.cu2quPen import Cu2QuPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
-from fontTools.ttLib import TTFont
 import pathops
 
 HERE = Path(__file__).parent
@@ -197,7 +197,7 @@ MARKS = {
 ACC = {'acute': ('AEIOUYaeiouy', 'ÁÉÍÓÚÝáéíóúý'), 'grave': ('AEIOUaeiou', 'ÀÈÌÒÙàèìòù'),
        'circumflex': ('AEIOUaeiou', 'ÂÊÎÔÛâêîôû'), 'dieresis': ('AEIOUaeiouy', 'ÄËÏÖÜäëïöüÿ'),
        'tilde': ('ANOano', 'ÃÑÕãñõ'), 'ring': ('Aa', 'Åå'), 'cedilla': ('Cc', 'Çç')}
-G['dotlessi'] = line((0, X), (0, B)); THIN = set()
+G['dotlessi'] = line((0, X), (0, B))
 
 
 def extent(strokes):
@@ -263,19 +263,20 @@ def to_glyph(p, dx=0, dy=0):
     return pen.glyph()
 
 
-def base(family, glyphs, metrics, extra_order=()):
-    order = ['.notdef'] + sorted(g for g in glyphs if g != '.notdef') + list(extra_order)
+def base(family, glyphs, metrics):
+    order = ['.notdef'] + sorted(g for g in glyphs if g != '.notdef')
     fb = FontBuilder(1000, isTTF=True); fb.setupGlyphOrder(order)
     fb.setupCharacterMap({ord(c): n for c, n in CMAP.items()})
-    fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=900, descent=-260)
+    fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=960, descent=-260)
     ps = family.replace(' ', '') + '-Regular'
     fb.setupNameTable({'copyright': COPYRIGHT, 'familyName': family, 'styleName': 'Regular', 'uniqueFontIdentifier': f'{VERSION};GNMS;{ps}',
                        'fullName': family, 'version': f'Version {VERSION}', 'psName': ps,
                        'licenseDescription': 'This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: https://openfontlicense.org',
                        'licenseInfoURL': 'https://openfontlicense.org'})
-    fb.setupOS2(sTypoAscender=900, sTypoDescender=-260, sTypoLineGap=0, usWinAscent=940, usWinDescent=300, usWeightClass=800, sxHeight=520, sCapHeight=700, achVendID='GNMS')
-    fb.setupPost(); fb.setupDummyDSIG() if False else None
-    fb.font['head'].created = fb.font['head'].modified = 0     # no build time in the file
+    fb.setupOS2(sTypoAscender=960, sTypoDescender=-260, sTypoLineGap=0, usWinAscent=960, usWinDescent=300, fsType=0, fsSelection=0x40, usWeightClass=800, sxHeight=520, sCapHeight=700, achVendID='GNMS')
+    fb.setupPost()
+    fb.font['head'].fontRevision = float(VERSION)
+    fb.font['head'].created = fb.font['head'].modified = 3849984000   # a fixed date, so a rebuild gives the same bytes
     return fb.font
 
 
@@ -290,8 +291,7 @@ def main():
     for name, strokes in G.items():
         paths[name], adv[name] = outline(strokes)
     adv['space'] = 250
-    import json
-    skel = {c: {'a': adv[n], 's': skeleton(G[n], SHIFT.get(id(G[n]), 0))} for c, n in sorted(CMAP.items()) if c != '\u00a0'}
+    skel = {c: {'a': adv[n], 's': skeleton(G[n], SHIFT.get(id(G[n]), 0))} for c, n in sorted(CMAP.items())}
     (HERE / 'skeletons.json').write_text(json.dumps(skel, separators=(',', ':'), ensure_ascii=True) + '\n', encoding='utf-8', newline='\n')
     box = pathops.Path(); pen = box.getPen(); pen.moveTo((60, 0)); pen.lineTo((60, 700)); pen.lineTo((440, 700)); pen.lineTo((440, 0)); pen.closePath()
     paths['.notdef'], adv['.notdef'] = box, 500
@@ -303,8 +303,7 @@ def main():
         if n in ('.notdef', 'space'): continue
         lay[n + '.sh'] = to_glyph(p, *SHADOW); lay[n + '.hi'] = to_glyph(p, *LIGHT); lay[n + '.face'] = to_glyph(p)
         layers[n] = [(n + '.sh', 2), (n + '.hi', 1), (n + '.face', 0)]
-    extra = [n + s for n in sorted(layers) for s in ('.sh', '.hi', '.face')]
-    r = base('Gnomus Clay Relief', lay, {n: (adv[n.split('.')[0] if n != '.notdef' else n], 0) for n in lay}, ())
+    r = base('Gnomus Clay Relief', lay, {n: (adv[n.split('.')[0] if n != '.notdef' else n], 0) for n in lay})
     rgba = lambda h: tuple(int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1.0,)
     r['COLR'] = buildCOLR(layers); r['CPAL'] = buildCPAL([[rgba(CLAY), rgba(CLAY_HI), rgba(CLAY_LO)]])
     save(r, 'GnomusClayRelief-Regular')

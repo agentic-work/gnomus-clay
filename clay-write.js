@@ -8,10 +8,12 @@
 // Clay surface: an SVG filter turns the flat shapes into rounded, lit ropes with a rough matte surface and
 //               slightly uneven edges. It stays on when the word is finished.
 // Press:        move the pointer over the word and the clay dents under it, like a thumb pushed in.
-var clayWriteCount = 0;
 function clayWrite(el, text, glyphs, opts) {
   // colors: one clay colour, or a list that the letters take in turn (a rainbow, say).
   var o = Object.assign({ colors: ['#97cfc4'], fps: 9, speed: 1 }, opts);
+  var colors = [].concat(o.colors).filter(function (c) { return /^#[0-9a-f]{6}$/i.test(c); });   // six-digit hex only
+  if (!colors.length) colors = ['#97cfc4'];
+  o.fps = Math.min(30, Math.max(1, +o.fps || 9)); o.speed = Math.min(10, Math.max(0.1, +o.speed || 1));
   // The shadow and the lit edge are the letter's own colour mixed towards black and towards white.
   var mix = function (hex, to, k) {
     return '#' + [1, 3, 5].map(function (i) {
@@ -19,7 +21,7 @@ function clayWrite(el, text, glyphs, opts) {
       return Math.round(v + (to - v) * k).toString(16).padStart(2, '0');
     }).join('');
   };
-  var NS = 'http://www.w3.org/2000/svg', id = 'clay' + (++clayWriteCount), frame = 1000 / o.fps;
+  var NS = 'http://www.w3.org/2000/svg', id = 'clay' + Math.random().toString(36).slice(2, 9), frame = 1000 / o.fps;
   var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var make = function (tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
@@ -67,8 +69,9 @@ function clayWrite(el, text, glyphs, opts) {
 
   var x = 0, t = 0, ropes = [], letter = 0;
   Array.from(text).forEach(function (ch) {
-    var gl = glyphs[ch]; if (!gl) return;
-    var face = o.colors[letter % o.colors.length], tones = [mix(face, 0, 0.36), mix(face, 255, 0.4), face];
+    var gl = glyphs[ch];
+    if (!gl) { x += (glyphs[' '] || { a: 250 }).a; return; }       // unknown character or other white space: leave a gap
+    var face = colors[letter % colors.length], tones = [mix(face, 0, 0.36), mix(face, 255, 0.4), face];
     if (gl.s.length) letter++;
     gl.s.forEach(function (s) {
       var len = 0;
@@ -86,6 +89,9 @@ function clayWrite(el, text, glyphs, opts) {
   var w = x + 80;
   svg.setAttribute('viewBox', '-30 0 ' + w + ' 1010');
   hand.setAttribute('width', w + 400); clay.setAttribute('width', w + 400);
+  // The words stay readable: the element is labelled with the text (as an image, unless it already has a role
+  // or is a heading).
+  if (!el.hasAttribute('role') && !/^H[1-6]$/.test(el.tagName)) el.setAttribute('role', 'img');
   el.setAttribute('aria-label', text); el.replaceChildren(svg);
 
   // Follow the pointer in the SVG's own units. Updated once a frame, so the dent moves in stop motion too.
